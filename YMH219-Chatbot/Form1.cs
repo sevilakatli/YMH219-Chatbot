@@ -8,160 +8,174 @@ namespace YMH219_Chatbot
     public partial class Form1 : Form
     {
         private readonly ChatServisi _chatServisi;
+        private readonly RichTextBox _rtb;
+        private readonly TextBox _txt;
+        private readonly Button _btn;
+        private readonly Button _btnTemizle;
+        private readonly Label _lbl;
+
+        // Tema 3: Sage Green / Pastel
+        private readonly Color _bgForm = Color.FromArgb(241, 246, 242);
+        private readonly Color _bgSohbet = Color.FromArgb(252, 254, 252);
+        private readonly Color _bgKutu = Color.White;
+        private readonly Color _yaziAna = Color.FromArgb(30, 46, 36);
+        private readonly Color _yaziDurum = Color.FromArgb(88, 112, 96);
+        private readonly Color _vurguYesil = Color.FromArgb(72, 133, 98);
+        private readonly Color _vurguYazi = Color.White;
+        private readonly Color _ikincilButon = Color.FromArgb(218, 232, 222);
 
         public Form1()
         {
             InitializeComponent();
-            KontrolleriHazirla();
-            AdacayiTemasiniUygula();
 
-            // API anahtarını ortam değişkeninden alır (koda gömülmez)
-            string? apiKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY") ?? "BURAYA_API_ANAHTARINI_YAZ";
-            _chatServisi = new ChatServisi(
-                apiKey: apiKey,
-                model: "gemini-2.5-flash",
-                sistemTalimati: "Sen YMH 219 Nesne Tabanlı Programlama dersi için yardımcı bir sohbet asistanısın."
-            );
-        }
-
-        private void KontrolleriHazirla()
-        {
             Text = "YMH219 - LLM Sohbet Botu";
-            Size = new Size(720, 520);
+            Size = new Size(760, 540);
+            MinimumSize = new Size(520, 380);
             StartPosition = FormStartPosition.CenterScreen;
+            BackColor = _bgForm;
+            ForeColor = _yaziAna;
+            Font = new Font("Segoe UI", 10f);
 
-            if (Controls["rtbSohbet"] is not RichTextBox)
-            {
-                var rtb = new RichTextBox
-                {
-                    Name = "rtbSohbet",
-                    Location = new Point(16, 16),
-                    Size = new Size(672, 370),
-                    ReadOnly = true,
-                    BorderStyle = BorderStyle.FixedSingle,
-                    Font = new Font("Segoe UI", 10f)
-                };
-                Controls.Add(rtb);
-            }
+            _chatServisi = new ChatServisi();
 
-            if (Controls["txtMesaj"] is not TextBox)
+            _rtb = new RichTextBox
             {
-                var txt = new TextBox
-                {
-                    Name = "txtMesaj",
-                    Location = new Point(16, 398),
-                    Size = new Size(562, 32),
-                    Font = new Font("Segoe UI", 10.5f)
-                };
-                txt.KeyDown += async (s, e) =>
-                {
-                    if (e.KeyCode == Keys.Enter && !e.Shift)
-                    {
-                        e.SuppressKeyPress = true;
-                        await MesajGonderIslemiAsync();
-                    }
-                };
-                Controls.Add(txt);
-            }
+                Dock = DockStyle.Fill,
+                ReadOnly = true,
+                BackColor = _bgSohbet,
+                ForeColor = _yaziAna,
+                BorderStyle = BorderStyle.FixedSingle,
+                Font = new Font("Segoe UI", 10.5f),
+                Margin = new Padding(12, 12, 12, 8)
+            };
 
-            if (Controls["btnGonder"] is not Button)
+            _txt = new TextBox
             {
-                var btn = new Button
-                {
-                    Name = "btnGonder",
-                    Text = "Gönder",
-                    Location = new Point(588, 397),
-                    Size = new Size(100, 34),
-                    FlatStyle = FlatStyle.Flat,
-                    Font = new Font("Segoe UI", 10f, FontStyle.Bold)
-                };
-                btn.Click += async (s, e) => await MesajGonderIslemiAsync();
-                Controls.Add(btn);
-            }
+                Dock = DockStyle.Fill,
+                BackColor = _bgKutu,
+                ForeColor = _yaziAna,
+                BorderStyle = BorderStyle.FixedSingle,
+                Font = new Font("Segoe UI", 10.5f),
+                PlaceholderText = "Mesajınızı yazın ve Gönder'e basın..."
+            };
+            _txt.KeyDown += Txt_KeyDown;
 
-            if (Controls["lblDurum"] is not Label)
+            _btn = new Button
             {
-                var lbl = new Label
-                {
-                    Name = "lblDurum",
-                    Text = "Hazır",
-                    Location = new Point(16, 442),
-                    Size = new Size(672, 24),
-                    Font = new Font("Segoe UI", 9f)
-                };
-                Controls.Add(lbl);
+                Text = "Gönder",
+                Width = 105,
+                Height = 36,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = _vurguYesil,
+                ForeColor = _vurguYazi,
+                Cursor = Cursors.Hand,
+                Margin = new Padding(8, 0, 0, 0)
+            };
+            _btn.FlatAppearance.BorderSize = 0;
+            _btn.Click += async (s, e) => await MesajGonderAsync();
+
+            _btnTemizle = new Button
+            {
+                Text = "Temizle",
+                Width = 85,
+                Height = 36,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = _ikincilButon,
+                ForeColor = _yaziAna,
+                Cursor = Cursors.Hand,
+                Margin = new Padding(6, 0, 0, 0)
+            };
+            _btnTemizle.FlatAppearance.BorderSize = 0;
+            _btnTemizle.Click += BtnTemizle_Click;
+
+            var altPanel = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 3,
+                RowCount = 1,
+                Margin = new Padding(0)
+            };
+            altPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            altPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            altPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            altPanel.Controls.Add(_txt, 0, 0);
+            altPanel.Controls.Add(_btn, 1, 0);
+            altPanel.Controls.Add(_btnTemizle, 2, 0);
+
+            _lbl = new Label
+            {
+                Text = _chatServisi.ApiAnahtariVarMi() ? "Hazır" : "GROQ_API_KEY tanımlı değil",
+                Dock = DockStyle.Fill,
+                ForeColor = _yaziDurum,
+                Font = new Font("Segoe UI", 9f),
+                TextAlign = ContentAlignment.MiddleLeft
+            };
+
+            var anaLayout = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 3,
+                Padding = new Padding(12),
+                BackColor = _bgForm
+            };
+            anaLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+            anaLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42f));
+            anaLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 26f));
+
+            anaLayout.Controls.Add(_rtb, 0, 0);
+            anaLayout.Controls.Add(altPanel, 0, 1);
+            anaLayout.Controls.Add(_lbl, 0, 2);
+
+            Controls.Add(anaLayout);
+
+            Shown += (s, e) => _txt.Focus();
+            FormClosed += (s, e) => _chatServisi.Dispose();
+        }
+
+        private async void Txt_KeyDown(object? sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter && !e.Shift)
+            {
+                e.SuppressKeyPress = true;
+                await MesajGonderAsync();
             }
         }
 
-        private void AdacayiTemasiniUygula()
+        private void BtnTemizle_Click(object? sender, EventArgs e)
         {
-            Color formBg = Color.FromArgb(236, 242, 236);
-            Color chatBg = Color.FromArgb(252, 253, 250);
-            Color textFg = Color.FromArgb(28, 42, 32);
-            Color inputBg = Color.White;
-            Color btnBg = Color.FromArgb(46, 125, 87);
-            Color btnFg = Color.White;
-            Color statusFg = Color.FromArgb(55, 82, 64);
-
-            BackColor = formBg;
-
-            if (Controls["rtbSohbet"] is RichTextBox rtb)
-            {
-                rtb.BackColor = chatBg;
-                rtb.ForeColor = textFg;
-            }
-            if (Controls["txtMesaj"] is TextBox txt)
-            {
-                txt.BackColor = inputBg;
-                txt.ForeColor = textFg;
-            }
-            if (Controls["btnGonder"] is Button btn)
-            {
-                btn.BackColor = btnBg;
-                btn.ForeColor = btnFg;
-                btn.FlatAppearance.BorderSize = 0;
-            }
-            if (Controls["lblDurum"] is Label lbl)
-            {
-                lbl.ForeColor = statusFg;
-            }
+            _chatServisi.GecmisiTemizle();
+            _rtb.Clear();
+            _txt.Clear();
+            _lbl.Text = "Sohbet geçmişi temizlendi.";
+            _txt.Focus();
         }
 
-        private async Task MesajGonderIslemiAsync()
+        private async Task MesajGonderAsync()
         {
-            if (Controls["txtMesaj"] is not TextBox txt ||
-                Controls["rtbSohbet"] is not RichTextBox rtb ||
-                Controls["btnGonder"] is not Button btn ||
-                Controls["lblDurum"] is not Label lbl)
-                return;
-
-            string mesaj = txt.Text.Trim();
-            if (string.IsNullOrEmpty(mesaj))
-                return;
-
-            if (mesaj.Equals("/temizle", StringComparison.OrdinalIgnoreCase))
+            string mesaj = _txt.Text.Trim();
+            if (string.IsNullOrWhiteSpace(mesaj))
             {
-                _chatServisi.GecmisiTemizle();
-                rtb.Clear();
-                txt.Clear();
-                lbl.Text = "Sohbet geçmişi temizlendi.";
                 return;
             }
 
-            txt.Clear();
-            btn.Enabled = false;
-            lbl.Text = "Yanıt bekleniyor...";
+            _txt.Clear();
+            _btn.Enabled = false;
+            _btnTemizle.Enabled = false;
+            _lbl.Text = "Yanıt bekleniyor...";
 
-            rtb.AppendText($"Sen: {mesaj}{Environment.NewLine}{Environment.NewLine}");
+            _rtb.AppendText($"Sen: {mesaj}{Environment.NewLine}{Environment.NewLine}");
+            _rtb.ScrollToCaret();
 
             string yanit = await _chatServisi.MesajGonderAsync(mesaj);
 
-            rtb.AppendText($"Bot: {yanit}{Environment.NewLine}----------------------------------------{Environment.NewLine}");
-            rtb.ScrollToCaret();
+            _rtb.AppendText($"Bot: {yanit}{Environment.NewLine}----------------------------------------{Environment.NewLine}");
+            _rtb.ScrollToCaret();
 
-            lbl.Text = "Hazır";
-            btn.Enabled = true;
-            txt.Focus();
+            _lbl.Text = "Hazır";
+            _btn.Enabled = true;
+            _btnTemizle.Enabled = true;
+            _txt.Focus();
         }
     }
 }
