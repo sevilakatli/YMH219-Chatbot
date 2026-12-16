@@ -26,4 +26,4 @@ C# (.NET) Windows Forms kullanılarak geliştirilmiş, sohbet geçmişi tutabile
 ![403 Servis Hatası](ekran2-calisma.png)
 
 ### 3. Çalışan Ekran
-![Çalışan Sohbet Botu](ekran3-calisma.png)yy19-Chatbot
+![Çalışan Sohbet Botu](ekran3-calisma.png)
